@@ -7,6 +7,7 @@ Facebook + Instagram: one caption capped at Instagram's 2200 characters.
 
 from datetime import date, datetime
 import logging
+import re
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,10 @@ _FESTIVAL_TAG_MAP = {
     "Shivaratri":       "#Shivaratri",
     "Dola Purnima":     "#DolaPurnima #Holi",
     "Nuakhai":          "#Nuakhai",
+    "Boita Bandana":    "#BoitaBandana #BaliJatra",
 }
+# Kartik Purnima is also Boita Bandana / Bali Jatra in Odisha.
+_FESTIVAL_TAG_MAP["Kartik Purnima"] = "#KartikPurnima #BoitaBandana #BaliJatra"
 
 # Special day emojis
 _SPECIAL_EMOJIS = {
@@ -42,13 +46,64 @@ _SPECIAL_EMOJIS = {
 }
 
 
+def _festival_name_parts(name: str) -> list[str]:
+    """
+    'Kartik Purnima / Boita Bandana' -> the full name plus each part.
+    Handles ' / ', ' — ' and parenthesised qualifiers like 'Karka Sankranti (X)'.
+    """
+    name = (name or "").strip()
+    if not name:
+        return []
+    parts = [name]
+    for chunk in re.split(r"\s+/\s+|\s+[—–-]\s+", name):
+        chunk = re.sub(r"\s*\(.*?\)\s*", " ", chunk).strip()
+        if chunk and chunk not in parts:
+            parts.append(chunk)
+    return parts
+
+
+def _auto_tag(part: str) -> str:
+    """CamelCase hashtag from a Latin festival name; '' if nothing usable."""
+    words = re.findall(r"[A-Za-z]+", part)
+    return "#" + "".join(w.capitalize() for w in words) if words else ""
+
+
+# Recurring minor observances: no festival-specific hashtag.
+_NO_AUTO_TAG = ("ekadashi", "pradosha", "sankashti", "chaturthi")
+
+
 def _festival_hashtags(festivals: list) -> str:
-    tags = []
+    """
+    Hashtags for the day's festivals. Compound names ('A / B') match on the
+    full name and on each part; unmapped names get a CamelCase tag per part.
+    """
+    tags: list[str] = []
+
+    def add(tag_str: str) -> None:
+        for t in tag_str.split():
+            if t and t not in tags:
+                tags.append(t)
+
     for f in festivals:
-        name = f.get("name", {}).get("en", "")
-        tag = _FESTIVAL_TAG_MAP.get(name)
-        if tag:
-            tags.append(tag)
+        name = (f.get("name") or {}).get("en", "") or f.get("name_en", "")
+        parts = _festival_name_parts(name)
+        mapped = False
+        for part in parts:
+            tag = _FESTIVAL_TAG_MAP.get(part)
+            if not tag:
+                # word-boundary prefix match on mapped keys ('Diwali' in 'Diwali / Lakshmi Puja')
+                for key, val in _FESTIVAL_TAG_MAP.items():
+                    if re.match(rf"{re.escape(key)}\b", part):
+                        tag = val
+                        break
+            if tag:
+                add(tag)
+                mapped = True
+        if not mapped and parts and not any(k in name.lower() for k in _NO_AUTO_TAG):
+            for part in parts[1:] or parts:
+                auto = _auto_tag(part)
+                if auto and len(auto) <= 24:
+                    add(auto)
     return " ".join(tags)
 
 
@@ -309,6 +364,29 @@ def format_end_time(end_ts: str | None, ref_date_str: str) -> str:
     return f"{hhmm} ପର୍ଯ୍ୟନ୍ତ"
 
 
+# Recurring/minor observances get the plain festival block, not the greeting.
+_MINOR_MARKERS = (
+    "ekadashi", "pradosha", "sankashti", "begins", "biraja",
+)
+
+
+def _is_major_festival(f: dict) -> bool:
+    """Greeting-worthy: not a recurring vrat / ritual-start / minor Sankranti."""
+    name = ((f.get("name") or {}).get("en") or f.get("name_en") or "").lower()
+    if not name:
+        return False
+    if any(m in name for m in _MINOR_MARKERS):
+        return False
+    if "chaturthi" in name and "ganesh" not in name:
+        return False
+    if "sankranti" in name and not ("makar" in name or "pana" in name):
+        return False
+    return True
+
+
+FESTIVAL_GREETING_TMPL = "🎉 ଆଜି {name} — ସମସ୍ତଙ୍କୁ ହାର୍ଦ୍ଦିକ ଶୁଭେଚ୍ଛା! 🙏"
+
+
 def caption_fingerprint(text: str) -> str:
     """Date-bearing header used to detect a duplicate day's post."""
     for line in (text or "").split("\n"):
@@ -377,7 +455,31 @@ def generate_social_caption(
     if sunrise and sunset:
         header_lines.append(f"🌅 ସୂର୍ଯ୍ୟୋଦୟ {sunrise} / ଅସ୍ତ {sunset}")
 
-    blocks: list[str] = ["\n".join(header_lines)]
+    # (text, drop_rank): rank 0 is never dropped; higher ranks are dropped first
+    # when the caption is over budget.
+    entries: list[tuple[str, int]] = [("\n".join(header_lines), 0)]
+
+    festival_entries: list[tuple[str, int]] = []
+    for f in panchang.get("festivals") or []:
+        name_or = (f.get("name") or {}).get("or") or f.get("name_or") or ""
+        story = f.get("story") or {}
+        why = f.get("why_today") or {}
+        body = (story.get("or") or why.get("or") or story.get("en") or why.get("en") or "").strip()
+        body = " ".join(body.split())
+        if body:
+            body = _truncate_at_word_boundary(body, 500)
+        if name_or and _is_major_festival(f):
+            greet = FESTIVAL_GREETING_TMPL.format(name=name_or)
+            sig = " ".join((why.get("or") or "").split())
+            festival_entries.append(("\n".join(x for x in (greet, sig) if x), 0))
+            if body and body != sig:
+                festival_entries.append((body, 1))
+        elif name_or and body:
+            festival_entries.append((f"🎉 {name_or}\n{body}", 1))
+        elif name_or:
+            festival_entries.append((f"🎉 {name_or}", 1))
+    # Greeting leads the caption, right under the panji header.
+    entries.extend(festival_entries)
 
     muhurta_lines = []
     rahu = muhurtas.get("rahu_kalam") or ""
@@ -387,66 +489,80 @@ def generate_social_caption(
     if abhijit:
         muhurta_lines.append(f"ଅଭିଜିତ (ଶୁଭ): {abhijit}")
     if muhurta_lines:
-        blocks.append("\n".join(muhurta_lines))
+        entries.append(("\n".join(muhurta_lines), 0))
 
-    for f in panchang.get("festivals") or []:
-        name_or = (f.get("name") or {}).get("or") or f.get("name_or") or ""
-        story = f.get("story") or {}
-        why = f.get("why_today") or {}
-        body = (story.get("or") or why.get("or") or story.get("en") or why.get("en") or "").strip()
-        body = " ".join(body.split())
-        if body:
-            body = _truncate_at_word_boundary(body, 500)
-        if name_or and body:
-            blocks.append(f"🎉 {name_or}\n{body}")
-        elif name_or:
-            blocks.append(f"🎉 {name_or}")
+    # "Odia food outside Odisha": 1-2 rotating, deterministic picks.
+    from src.odia_joints import joints_caption_block, joints_hashtags
+
+    joints_full = joints_caption_block(panchang["date"], 2)
+    joints_one = joints_caption_block(panchang["date"], 1)
+    if joints_full:
+        entries.append((joints_full, 2))
 
     # Daily "Know Odisha" heritage story. Placed before the optional cultural
     # extras so, if the caption is too long, those are dropped first.
     from src.odisha_heritage import festival_names, heritage_caption_block, heritage_hashtags
 
     fest_names = festival_names(panchang.get("festivals"))
-    blocks.append(heritage_caption_block(panchang["date"], fest_names))
+    entries.append((heritage_caption_block(panchang["date"], fest_names), 3))
 
     jagannath_or = (cultural.get("jagannath_significance") or {}).get("or", "")
     if jagannath_or:
-        blocks.append(f"🛕 {jagannath_or.strip()}")
+        entries.append((f"🛕 {jagannath_or.strip()}", 4))
     fasting = cultural.get("fasting_guidance") or {}
     if fasting.get("recommended"):
         desc = (fasting.get("description_or") or fasting.get("description") or "").strip()
         if desc:
-            blocks.append(f"🍃 {desc}")
+            entries.append((f"🍃 {desc}", 4))
     proverb_or = (cultural.get("odia_proverb") or {}).get("text_or", "")
     if proverb_or:
-        blocks.append(f"📜 {proverb_or.strip()}")
+        entries.append((f"📜 {proverb_or.strip()}", 4))
 
     tags = f"{_BASE_TAGS} {heritage_hashtags(panchang['date'], fest_names)}"
     fest_tags = _festival_hashtags(panchang.get("festivals") or [])
     if fest_tags:
         tags = f"{tags} {fest_tags}"
+    if joints_full:
+        tags = f"{tags} {joints_hashtags()}"
+    tags = " ".join(dict.fromkeys(tags.split()))
 
-    # Assemble: keep core panji; drop hashtags first, then cultural extras.
     def join(parts: list[str], hashtags: str) -> str:
         body = "\n\n".join(p for p in parts if p)
         if hashtags:
             return f"{body}\n\n{hashtags}"
         return body
 
-    caption = join(blocks, tags)
+    def render(ents: list[tuple[str, int]]) -> str:
+        """Full caption if it fits; else with as many hashtags as fit."""
+        texts = [t for t, _ in ents]
+        full = join(texts, tags)
+        if len(full) <= max_len:
+            return full
+        leftover = max_len - len(join(texts, "")) - 2
+        fitted = _fit_hashtags(tags, leftover) if leftover > 0 else ""
+        return join(texts, fitted)
+
+    caption = render(entries)
     if len(caption) <= max_len:
         return caption
 
-    leftover = max_len - len(join(blocks, "")) - 2
-    fitted = _fit_hashtags(tags, leftover)
-    caption = join(blocks, fitted)
-    if len(caption) <= max_len:
-        return caption
+    # 1) Trim the food section to one place before dropping anything else.
+    if joints_full and joints_one and joints_one != joints_full:
+        entries = [(joints_one, r) if t == joints_full else (t, r) for t, r in entries]
+        caption = render(entries)
+        if len(caption) <= max_len:
+            return caption
 
-    # Drop optional cultural blocks from the end (keep header + muhurta + festivals)
-    while len(caption) > max_len and len(blocks) > 2:
-        blocks.pop()
-        caption = join(blocks, "")
+    # 2) Drop optional blocks, highest drop-rank (last) first. Rank 0 is the
+    #    core panji, festival greeting and muhurta: never dropped.
+    while len(caption) > max_len:
+        droppable = [i for i, (_, r) in enumerate(entries) if r > 0]
+        if not droppable:
+            break
+        worst = max(r for _, r in entries)
+        idx = max(i for i in droppable if entries[i][1] == worst)
+        entries.pop(idx)
+        caption = render(entries)
     if len(caption) > max_len:
         caption = _truncate_at_word_boundary(caption, max_len)
     return caption
