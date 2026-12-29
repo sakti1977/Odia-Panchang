@@ -10,8 +10,8 @@
    2020,
    2030
   ],
-  "retrieved": "2026-09-26",
-  "note": "Deterministic HTML parse by scripts/fetch_festival_reference.py. Odia page month labels are Amanta; Hindu page labels are Purnimanta."
+  "retrieved": "2026-12-29",
+  "note": "Deterministic HTML parse by scripts/fetch_festival_reference.py. Odia page month labels are Amanta; Hindu page labels are Purnimanta. Refreshed 2026-2027 on 2026-12-29; other years last retrieved 2026-09-26."
  },
  "events": [
   {
@@ -7743,6 +7743,18 @@
    "page": "odia"
   },
   {
+   "date": "2026-02-21",
+   "name": "Shanta Chaturthi",
+   "lunar": "Phalgun, Shukla Chaturthi",
+   "page": "odia"
+  },
+  {
+   "date": "2026-02-26",
+   "name": "Phagu Dashami",
+   "lunar": "Phalgun, Shukla Dashami",
+   "page": "odia"
+  },
+  {
    "date": "2026-02-27",
    "name": "Amalaki Ekadashi",
    "lunar": "Phalguna, Shukla Ekadashi",
@@ -7787,6 +7799,12 @@
   {
    "date": "2026-03-03",
    "name": "Chhoti Holi",
+   "lunar": "Phalgun, Shukla Purnima",
+   "page": "odia"
+  },
+  {
+   "date": "2026-03-03",
+   "name": "Dolayatra",
    "lunar": "Phalgun, Shukla Purnima",
    "page": "odia"
   },
@@ -8087,7 +8105,7 @@
   {
    "date": "2026-05-25",
    "name": "Ganga Dussehra",
-   "lunar": "Jyeshtha, Shukla Dashami",
+   "lunar": "Jyeshtha Adhika, Shukla Dashami",
    "page": "hindu"
   },
   {
@@ -8163,6 +8181,12 @@
    "page": "hindu"
   },
   {
+   "date": "2026-06-29",
+   "name": "Jagannatha Snana Yatra",
+   "lunar": "Jyosta, Shukla Purnima",
+   "page": "odia"
+  },
+  {
    "date": "2026-07-10",
    "name": "Yogini Ekadashi",
    "lunar": "Ashadha, Krishna Ekadashi",
@@ -8193,6 +8217,12 @@
    "page": "odia"
   },
   {
+   "date": "2026-07-15",
+   "name": "Gundicha Marjana",
+   "lunar": "1 day before Rath Yatra",
+   "page": "odia"
+  },
+  {
    "date": "2026-07-16",
    "name": "Jagannath Rathyatra",
    "lunar": "Ashadha, Shukla Dwitiya",
@@ -8217,6 +8247,18 @@
    "page": "odia"
   },
   {
+   "date": "2026-07-20",
+   "name": "Hera Panchami",
+   "lunar": "5th day of Ratha Yatra festivities",
+   "page": "odia"
+  },
+  {
+   "date": "2026-07-24",
+   "name": "Bahuda Yatra",
+   "lunar": "9th day of Ratha Yatra festivities",
+   "page": "odia"
+  },
+  {
    "date": "2026-07-25",
    "name": "Devshayani Ekadashi",
    "lunar": "Ashadha, Shukla Ekadashi",
@@ -8226,6 +8268,24 @@
    "date": "2026-07-25",
    "name": "Harishayan Ekadashi",
    "lunar": "Asadha, Shukla Ekadashi",
+   "page": "odia"
+  },
+  {
+   "date": "2026-07-25",
+   "name": "Suna Besha",
+   "lunar": "Asadha, Shukla Ekadashi",
+   "page": "odia"
+  },
+  {
+   "date": "2026-07-26",
+   "name": "Adhara Pana",
+   "lunar": "Asadha, Shukla Dwadashi",
+   "page": "odia"
+  },
+  {
+   "date": "2026-07-27",
+   "name": "Niladri Bije",
+   "lunar": "Asadha, Shukla Trayodashi",
    "page": "odia"
   },
   {
@@ -9045,6 +9105,12 @@
    "page": "hindu"
   },
   {
+   "date": "2027-03-12",
+   "name": "Shanta Chaturthi",
+   "lunar": "Phalgun, Shukla Chaturthi",
+   "page": "odia"
+  },
+  {
    "date": "2027-03-15",
    "name": "Meena Sankranti",
    "lunar": "Kumbha to Meena transit of Sun",
@@ -9054,6 +9120,12 @@
    "date": "2027-03-15",
    "name": "Meena Sankranti",
    "lunar": "based on Solar calendar",
+   "page": "odia"
+  },
+  {
+   "date": "2027-03-17",
+   "name": "Phagu Dashami",
+   "lunar": "Phalgun, Shukla Dashami",
    "page": "odia"
   },
   {
@@ -9109,6 +9181,12 @@
    "name": "Phalguna Purnima",
    "lunar": "Phalguna, Shukla Purnima",
    "page": "hindu"
+  },
+  {
+   "date": "2027-03-22",
+   "name": "Dolayatra",
+   "lunar": "Phalgun, Shukla Purnima",
+   "page": "odia"
   },
   {
    "date": "2027-03-22",
@@ -9417,6 +9495,12 @@
    "page": "hindu"
   },
   {
+   "date": "2027-06-18",
+   "name": "Jagannatha Snana Yatra",
+   "lunar": "Jyosta, Shukla Purnima",
+   "page": "odia"
+  },
+  {
    "date": "2027-06-30",
    "name": "Yogini Ekadashi",
    "lunar": "Ashadha, Krishna Ekadashi",
@@ -9426,6 +9510,12 @@
    "date": "2027-06-30",
    "name": "Khalilagi Ekadashi",
    "lunar": "Jyosta, Krishna Ekadashi",
+   "page": "odia"
+  },
+  {
+   "date": "2027-07-04",
+   "name": "Gundicha Marjana",
+   "lunar": "1 day before Rath Yatra",
    "page": "odia"
   },
   {
@@ -9441,6 +9531,18 @@
    "page": "odia"
   },
   {
+   "date": "2027-07-09",
+   "name": "Hera Panchami",
+   "lunar": "5th day of Ratha Yatra festivities",
+   "page": "odia"
+  },
+  {
+   "date": "2027-07-13",
+   "name": "Bahuda Yatra",
+   "lunar": "9th day of Ratha Yatra festivities",
+   "page": "odia"
+  },
+  {
    "date": "2027-07-14",
    "name": "Devshayani Ekadashi",
    "lunar": "Ashadha, Shukla Ekadashi",
@@ -9450,6 +9552,24 @@
    "date": "2027-07-14",
    "name": "Harishayan Ekadashi",
    "lunar": "Asadha, Shukla Ekadashi",
+   "page": "odia"
+  },
+  {
+   "date": "2027-07-14",
+   "name": "Suna Besha",
+   "lunar": "Asadha, Shukla Ekadashi",
+   "page": "odia"
+  },
+  {
+   "date": "2027-07-15",
+   "name": "Adhara Pana",
+   "lunar": "Asadha, Shukla Dwadashi",
+   "page": "odia"
+  },
+  {
+   "date": "2027-07-16",
+   "name": "Niladri Bije",
+   "lunar": "Asadha, Shukla Trayodashi",
    "page": "odia"
   },
   {
